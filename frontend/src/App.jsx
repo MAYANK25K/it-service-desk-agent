@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getHealth, getThreads } from "./api.js";
+import { createThread, getHealth, getMessages, getThreads, streamChat } from "./api.js";
+import { applyEvent, fromHistory, newAssistantMessage } from "./chatReducer.js";
 import { groupThreads } from "./groupThreads.js";
 import Rail from "./components/Rail.jsx";
 import History from "./components/History.jsx";
 import Welcome from "./components/Welcome.jsx";
+import Conversation from "./components/Conversation.jsx";
 import Composer from "./components/Composer.jsx";
 
 function statusText(health) {
@@ -12,28 +14,70 @@ function statusText(health) {
   return "Connecting…";
 }
 
+function placeholderFor({ pending, busy }) {
+  if (pending) return "Waiting for your approval…";
+  if (busy) return "Working on it…";
+  return "Ask me anything…";
+}
+
 export default function App() {
   const [health, setHealth] = useState({ state: "checking" });
   const [threads, setThreads] = useState({ state: "loading", items: [] });
   const [activeId, setActiveId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [pending, setPending] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef(null);
+
+  function refreshThreads() {
+    return getThreads()
+      .then((items) => setThreads({ state: "ready", items }))
+      .catch(() => setThreads((current) => (current.state === "ready" ? current : { state: "error", items: [] })));
+  }
 
   useEffect(() => {
     getHealth()
       .then((h) => setHealth({ state: "ok", model: h.model }))
       .catch(() => setHealth({ state: "down" }));
-    getThreads()
-      .then((items) => setThreads({ state: "ready", items }))
-      .catch(() => setThreads({ state: "error", items: [] }));
+    refreshThreads();
   }, []);
+
+  useEffect(() => {
+    if (!pending) inputRef.current?.focus();
+  }, [pending]);
 
   const groups = useMemo(() => groupThreads(threads.items), [threads.items]);
 
+  function updateLast(change) {
+    setMessages((previous) => previous.map((m, i) => (i === previous.length - 1 ? change(m) : m)));
+  }
+
   function newChat() {
+    if (busy) return;
     setActiveId(null);
+    setMessages([]);
+    setPending(null);
     setDraft("");
     inputRef.current?.focus();
+  }
+
+  async function openThread(id) {
+    if (busy || loading || id === activeId) return;
+    setActiveId(id);
+    setLoading(true);
+    setMessages([]);
+    setPending(null);
+    try {
+      const data = await getMessages(id);
+      setMessages(data.messages.map(fromHistory));
+      setPending(data.pending_action ?? null);
+    } catch {
+      setMessages([{ ...newAssistantMessage(), error: "Could not load this conversation.", done: true }]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function pickAction(prompt) {
@@ -41,10 +85,41 @@ export default function App() {
     inputRef.current?.focus();
   }
 
+  async function send(text) {
+    const message = text.trim();
+    if (!message || busy || pending) return;
+
+    setBusy(true);
+    setDraft("");
+    setMessages((previous) => [...previous, { role: "user", content: message }, newAssistantMessage()]);
+
+    try {
+      let id = activeId;
+      if (!id) {
+        id = (await createThread()).thread_id;
+        setActiveId(id);
+      }
+      await streamChat(id, message, (event, data) => {
+        updateLast((m) => applyEvent(m, event, data));
+        if (event === "interrupt") setPending(data.action);
+      });
+    } catch (error) {
+      const reason =
+        error instanceof TypeError ? "Can't reach the backend. Is uvicorn running on port 8000?" : error.message;
+      updateLast((m) => ({ ...m, error: reason }));
+    } finally {
+      updateLast((m) => ({ ...m, done: true }));
+      setBusy(false);
+      refreshThreads();
+    }
+  }
+
+  const showWelcome = messages.length === 0 && !loading;
+
   return (
     <div className="shell">
       <Rail onNewChat={newChat} />
-      <History state={threads.state} groups={groups} activeId={activeId} onSelect={setActiveId} />
+      <History state={threads.state} groups={groups} activeId={activeId} onSelect={openThread} />
       <main className="main glass">
         <header className="topbar">
           <span className="status">
@@ -52,8 +127,25 @@ export default function App() {
             {statusText(health)}
           </span>
         </header>
-        <Welcome onPick={pickAction} />
-        <Composer value={draft} onChange={setDraft} inputRef={inputRef} />
+
+        {showWelcome ? <Welcome onPick={pickAction} /> : <Conversation messages={messages} loading={loading} />}
+
+        {pending && (
+          <div className="approval-banner" role="status">
+            <strong>Waiting for your approval:</strong> {pending.tool_name}. {pending.impact_summary}{" "}
+            <span className="hint">The approval card arrives in the next step.</span>
+          </div>
+        )}
+
+        <Composer
+          value={draft}
+          onChange={setDraft}
+          onSend={send}
+          busy={busy}
+          locked={Boolean(pending)}
+          placeholder={placeholderFor({ pending, busy })}
+          inputRef={inputRef}
+        />
       </main>
     </div>
   );

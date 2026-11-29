@@ -1,5 +1,4 @@
-import { applyEvent, fromHistory, newAssistantMessage } from "../src/chatReducer.js";
-
+import { applyEvent, fromDecision, fromHistory, newAssistantMessage } from "../src/chatReducer.js";
 function run(events, start = newAssistantMessage()) {
   return events.reduce((message, [event, data]) => applyEvent(message, event, data), start);
 }
@@ -65,6 +64,18 @@ const cases = [
       const a = fromHistory({ role: "assistant", content: "Answer" });
       const u = fromHistory({ role: "user", content: "Question" });
       return a.done === true && a.content === "Answer" && a.steps.length === 0 && u.role === "user" && u.content === "Question";
+    })(),
+  ],
+    [
+    "A decision result becomes a finished assistant message with its steps",
+    (() => {
+      const m = fromDecision({
+        decision: "approve",
+        status: "approved",
+        message: "Done. Ticket INC-0003 created.",
+        steps: [{ node: "tool_executor", summary: "finished", seconds: 0.1 }],
+      });
+      return m.role === "assistant" && m.done === true && m.content.startsWith("Done.") && m.steps.length === 1;
     })(),
   ],
 ];

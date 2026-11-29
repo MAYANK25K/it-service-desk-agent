@@ -9,6 +9,10 @@ export function fromHistory(entry) {
   return { role: "user", content: entry.content };
 }
 
+export function fromDecision(result) {
+  return { ...newAssistantMessage(), content: result.message, steps: result.steps ?? [], done: true };
+}
+
 export function applyEvent(message, event, data) {
   switch (event) {
     case "step":

@@ -67,3 +67,9 @@ export async function sendDecision(threadId, decision, args) {
   if (!response.ok) throw await errorFrom(response);
   return response.json();
 }
+
+
+export async function deleteThread(threadId) {
+  const response = await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}`, { method: "DELETE" });
+  if (!response.ok) throw await errorFrom(response);
+}

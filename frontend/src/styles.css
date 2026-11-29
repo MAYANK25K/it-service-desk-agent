@@ -735,3 +735,76 @@ input:focus-visible {
 .source-chip.cited b {
   color: var(--stout);
 }
+
+/* Deleting conversations */
+.thread-row {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.thread-row .thread-card {
+  margin-bottom: 0;
+  padding-right: 46px;
+}
+
+.thread-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--pecan);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.thread-row:hover .thread-delete,
+.thread-delete:focus-visible {
+  opacity: 1;
+}
+
+.thread-delete:hover:not(:disabled) {
+  color: #8a3a30;
+}
+
+.thread-delete:disabled {
+  cursor: not-allowed;
+}
+
+@media (hover: none) {
+  .thread-delete {
+    opacity: 1;
+  }
+}
+
+.thread-row.confirm {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--silver);
+  background: #fff;
+}
+
+.thread-row.confirm p {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn.small {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.note.error {
+  color: #8a3a30;
+}

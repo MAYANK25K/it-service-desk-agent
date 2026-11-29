@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createThread, getHealth, getMessages, getThreads, sendDecision, streamChat } from "./api.js";
+import { createThread, deleteThread, getHealth, getMessages, getThreads, sendDecision, streamChat } from "./api.js";
 import { applyEvent, fromDecision, fromHistory, newAssistantMessage } from "./chatReducer.js";
 import { groupThreads } from "./groupThreads.js";
 import Rail from "./components/Rail.jsx";
@@ -30,6 +30,7 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(null);
   const [decisionError, setDecisionError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deciding, setDeciding] = useState(false);
@@ -59,13 +60,18 @@ export default function App() {
     setMessages((previous) => previous.map((m, i) => (i === previous.length - 1 ? change(m) : m)));
   }
 
-  function newChat() {
-    if (busy || deciding) return;
+  function resetConversation() {
     setActiveId(null);
     setMessages([]);
     setPending(null);
     setDecisionError(null);
     setDraft("");
+  }
+
+  function newChat() {
+    if (busy || deciding) return;
+    setNotice(null);
+    resetConversation();
     inputRef.current?.focus();
   }
 
@@ -87,6 +93,7 @@ export default function App() {
 
   async function openThread(id) {
     if (busy || loading || deciding || id === activeId) return;
+    setNotice(null);
     setActiveId(id);
     await loadThread(id);
   }
@@ -144,12 +151,36 @@ export default function App() {
     }
   }
 
+  async function removeThread(id) {
+    if (busy || loading || deciding) return;
+    setNotice(null);
+    try {
+      await deleteThread(id);
+      if (id === activeId) resetConversation();
+    } catch (error) {
+      if (error.status === 404) {
+        if (id === activeId) resetConversation();
+      } else {
+        setNotice(error instanceof TypeError ? OFFLINE : error.message);
+      }
+    }
+    await refreshThreads();
+  }
+
   const showWelcome = messages.length === 0 && !loading;
 
   return (
     <div className="shell">
       <Rail onNewChat={newChat} />
-      <History state={threads.state} groups={groups} activeId={activeId} onSelect={openThread} />
+      <History
+        state={threads.state}
+        groups={groups}
+        activeId={activeId}
+        notice={notice}
+        locked={busy || loading || deciding}
+        onSelect={openThread}
+        onDelete={removeThread}
+      />
       <main className="main glass">
         <header className="topbar">
           <span className="status">

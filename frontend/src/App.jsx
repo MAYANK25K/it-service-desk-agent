@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createThread, getHealth, getMessages, getThreads, streamChat } from "./api.js";
-import { applyEvent, fromHistory, newAssistantMessage } from "./chatReducer.js";
+import { createThread, getHealth, getMessages, getThreads, sendDecision, streamChat } from "./api.js";
+import { applyEvent, fromDecision, fromHistory, newAssistantMessage } from "./chatReducer.js";
 import { groupThreads } from "./groupThreads.js";
 import Rail from "./components/Rail.jsx";
 import History from "./components/History.jsx";
 import Welcome from "./components/Welcome.jsx";
 import Conversation from "./components/Conversation.jsx";
+import ApprovalCard from "./components/ApprovalCard.jsx";
 import Composer from "./components/Composer.jsx";
+
+const OFFLINE = "Can't reach the backend. Is uvicorn running on port 8000?";
 
 function statusText(health) {
   if (health.state === "ok") return health.model;
@@ -26,8 +29,10 @@ export default function App() {
   const [activeId, setActiveId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(null);
+  const [decisionError, setDecisionError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deciding, setDeciding] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef(null);
 
@@ -55,20 +60,20 @@ export default function App() {
   }
 
   function newChat() {
-    if (busy) return;
+    if (busy || deciding) return;
     setActiveId(null);
     setMessages([]);
     setPending(null);
+    setDecisionError(null);
     setDraft("");
     inputRef.current?.focus();
   }
 
-  async function openThread(id) {
-    if (busy || loading || id === activeId) return;
-    setActiveId(id);
+  async function loadThread(id) {
     setLoading(true);
     setMessages([]);
     setPending(null);
+    setDecisionError(null);
     try {
       const data = await getMessages(id);
       setMessages(data.messages.map(fromHistory));
@@ -78,6 +83,12 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function openThread(id) {
+    if (busy || loading || deciding || id === activeId) return;
+    setActiveId(id);
+    await loadThread(id);
   }
 
   function pickAction(prompt) {
@@ -104,13 +115,32 @@ export default function App() {
         if (event === "interrupt") setPending(data.action);
       });
     } catch (error) {
-      const reason =
-        error instanceof TypeError ? "Can't reach the backend. Is uvicorn running on port 8000?" : error.message;
-      updateLast((m) => ({ ...m, error: reason }));
+      updateLast((m) => ({ ...m, error: error instanceof TypeError ? OFFLINE : error.message }));
     } finally {
       updateLast((m) => ({ ...m, done: true }));
       setBusy(false);
       refreshThreads();
+    }
+  }
+
+  async function decide(decision, args) {
+    if (!activeId || deciding) return;
+    setDeciding(true);
+    setDecisionError(null);
+    try {
+      const result = await sendDecision(activeId, decision, args);
+      setMessages((previous) => [...previous, fromDecision(result)]);
+      setPending(null);
+      refreshThreads();
+    } catch (error) {
+      if (error.status === 409) {
+        await loadThread(activeId);
+        refreshThreads();
+      } else {
+        setDecisionError(error instanceof TypeError ? OFFLINE : error.message);
+      }
+    } finally {
+      setDeciding(false);
     }
   }
 
@@ -130,12 +160,7 @@ export default function App() {
 
         {showWelcome ? <Welcome onPick={pickAction} /> : <Conversation messages={messages} loading={loading} />}
 
-        {pending && (
-          <div className="approval-banner" role="status">
-            <strong>Waiting for your approval:</strong> {pending.tool_name}. {pending.impact_summary}{" "}
-            <span className="hint">The approval card arrives in the next step.</span>
-          </div>
-        )}
+        {pending && <ApprovalCard action={pending} busy={deciding} error={decisionError} onDecide={decide} />}
 
         <Composer
           value={draft}

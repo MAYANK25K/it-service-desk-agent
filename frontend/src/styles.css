@@ -508,20 +508,176 @@ input:focus-visible {
   cursor: pointer;
 }
 
-.approval-banner {
-  width: min(720px, calc(100% - 48px));
-  margin: 0 auto 12px;
-  padding: 12px 18px;
-  border-radius: 20px;
-  border: 1px solid var(--silver);
-  background: rgba(255, 255, 255, 0.8);
-  font-size: 14px;
+.composer input:disabled {
+  cursor: not-allowed;
 }
 
-.approval-banner .hint {
+/* Approval card */
+.approval-card {
+  width: min(720px, calc(100% - 48px));
+  max-height: 55vh;
+  overflow-y: auto;
+  margin: 0 auto 12px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 30px rgba(66, 54, 48, 0.12);
+}
+
+.approval-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.approval-kicker {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--pecan);
 }
 
-.composer input:disabled {
+.approval-card h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--stout);
+}
+
+.risk {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+  background: var(--silver);
+  color: var(--bruno);
+}
+
+.risk.low {
+  background: #d6e4d4;
+  color: #2f5236;
+}
+
+.risk.medium {
+  background: #efdfbf;
+  color: #6b4e12;
+}
+
+.risk.high {
+  background: #efccc6;
+  color: #7a2d22;
+}
+
+.approval-impact {
+  margin: 10px 0 12px;
+  font-size: 14px;
+}
+
+.approval-args {
+  margin: 0 0 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.approval-args div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.approval-args dt {
+  font-weight: 600;
+  color: var(--pecan);
+}
+
+.approval-args dd {
+  margin: 0;
+  color: var(--stout);
+  overflow-wrap: anywhere;
+}
+
+.approval-fields {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pecan);
+}
+
+.field input,
+.field textarea,
+.field select {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--stout);
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--silver);
+  background: #fff;
+  resize: vertical;
+}
+
+.approval-error {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #8a3a30;
+}
+
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn {
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--silver);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--bruno);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn:hover:not(:disabled) {
+  background: #fff;
+}
+
+.btn.primary {
+  background: var(--bruno);
+  border-color: var(--bruno);
+  color: var(--aragonite);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--stout);
+}
+
+.btn.danger {
+  color: #8a3a30;
+}
+
+.btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.working {
+  font-size: 13px;
+  color: var(--pecan);
 }

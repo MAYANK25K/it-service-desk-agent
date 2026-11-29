@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Any, Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, StringConstraints
@@ -77,8 +77,17 @@ def chat(thread_id: str, body: ChatRequest, request: Request) -> StreamingRespon
             detail="This conversation is waiting for an approval decision.",
         )
     payload = {"messages": [HumanMessage(content=body.message)]}
+    active = request.app.state.active_chats
+
+    def tracked_stream():
+        active.add(thread_id)
+        try:
+            yield from event_stream(graph, payload, config)
+        finally:
+            active.discard(thread_id)
+
     return StreamingResponse(
-        event_stream(graph, payload, config),
+        tracked_stream(),
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
@@ -125,3 +134,16 @@ def decide(thread_id: str, body: DecisionRequest, request: Request) -> dict:
                 final = event
 
     return {"decision": body.decision, "status": status, "message": final["text"], "steps": steps}
+
+
+@router.delete("/threads/{thread_id}", status_code=204)
+def delete_thread(thread_id: str, request: Request) -> Response:
+    state = request.app.state
+    with state.decision_lock:
+        if thread_id in state.active_chats:
+            raise HTTPException(status_code=409, detail="This conversation is busy. Try again in a moment.")
+        snapshot = state.graph.get_state(thread_config(thread_id))
+        if not snapshot.values.get("messages"):
+            raise HTTPException(status_code=404, detail="Thread not found")
+        state.checkpointer.delete_thread(thread_id)
+    return Response(status_code=204)

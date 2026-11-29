@@ -19,6 +19,7 @@ def create_app(checkpointer=None, graph=None) -> FastAPI:
         saver = checkpointer or open_checkpointer()
         app.state.checkpointer = saver
         app.state.decision_lock = threading.Lock()
+        app.state.active_chats = set()
         app.state.graph = graph or build_graph(saver)
         yield
 

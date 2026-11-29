@@ -12,3 +12,4 @@ python-dotenv
 fastapi
 uvicorn
 httpx
+ormsgpack==1.12.2

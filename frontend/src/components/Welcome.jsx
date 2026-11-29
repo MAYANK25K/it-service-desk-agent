@@ -1,15 +1,11 @@
+import { greeting } from "../greeting.js";
+
 const ACTIONS = [
   { label: "Fix my VPN", prompt: "My VPN shows error 809. How do I fix it?" },
   { label: "Open a ticket", prompt: "Open a ticket: " },
   { label: "Restart a server", prompt: "Restart the server " },
   { label: "Escalate an incident", prompt: "Escalate incident " },
 ];
-
-function greeting(hour) {
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
 
 export default function Welcome({ onPick }) {
   return (

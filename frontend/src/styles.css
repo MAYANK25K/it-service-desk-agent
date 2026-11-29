@@ -681,3 +681,57 @@ input:focus-visible {
   font-size: 13px;
   color: var(--pecan);
 }
+
+/* Citations and sources */
+.cite {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(150, 126, 113, 0.16);
+  color: var(--bruno);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.source-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--silver);
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  color: var(--bruno);
+}
+
+.source-chip span {
+  color: var(--pecan);
+}
+
+.source-chip.cited {
+  background: #fff;
+  border-color: var(--pecan);
+  box-shadow: 0 4px 14px rgba(66, 54, 48, 0.1);
+}
+
+.source-chip.cited b {
+  color: var(--stout);
+}

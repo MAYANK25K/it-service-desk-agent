@@ -1,3 +1,5 @@
+import sys
+
 from agents.config import RETRIEVAL_TOP_K
 from agents.retriever import retrieve
 
@@ -16,24 +18,66 @@ CASES = [
     ("How often must stakeholders get P1 updates?", "incident_runbook.md", {"4"}),
 ]
 
+EXACT_TERM_CASES = [
+    ("error 691", "vpn_troubleshooting.md", {"3", "4.1"}),
+    ("KB-VPN-014 certificate errors", "vpn_troubleshooting.md", {"3", "4.3"}),
+    ("RUN-001 email outage", "incident_runbook.md", {"5.1"}),
+    ("SOP-SRV-007 rollback", "server_restart_sop.md", {"7"}),
+    ("POL-SLA-001 reporting", "sla_policy.md", {"6"}),
+    ("POL-ESC-001 on-call contacts", "escalation_matrix.md", {"4"}),
+    ("POL-SEC-004 offboarding", "access_management_policy.md", {"7"}),
+    ("slow network", "incident_runbook.md", {"5.2"}),
+]
 
-def find_rank(question: str, source: str, refs: set[str]):
-    results = retrieve(question, k=SEARCH_DEPTH)
+
+def find_rank(question: str, source: str, refs: set[str], mode: str):
+    results = retrieve(question, k=SEARCH_DEPTH, mode=mode)
     for rank, result in enumerate(results, start=1):
         if result["source"] == source and result["section_ref"] in refs:
             return rank
     return None
 
 
+def is_hit(rank) -> bool:
+    return rank is not None and rank <= RETRIEVAL_TOP_K
+
+
+def show(rank) -> str:
+    return str(rank) if rank else f">{SEARCH_DEPTH}"
+
+
+def run_group(title: str, cases: list) -> tuple[int, int, int, int]:
+    print(f"\n{title}")
+    dense_hits = hybrid_hits = regressions = 0
+    for question, source, refs in cases:
+        dense = find_rank(question, source, refs, "dense")
+        hybrid = find_rank(question, source, refs, "hybrid")
+        dense_hits += is_hit(dense)
+        hybrid_hits += is_hit(hybrid)
+
+        note = ""
+        if is_hit(dense) and not is_hit(hybrid):
+            regressions += 1
+            note = "  <-- REGRESSION"
+        elif is_hit(hybrid) and not is_hit(dense):
+            note = "  <-- gained"
+        status = "PASS" if is_hit(hybrid) else "FAIL"
+        print(f"{status}  dense={show(dense):<4} hybrid={show(hybrid):<4} {question}{note}")
+    return dense_hits, hybrid_hits, regressions, len(cases)
+
+
 def main() -> None:
-    passed = 0
-    for question, source, refs in CASES:
-        rank = find_rank(question, source, refs)
-        ok = rank is not None and rank <= RETRIEVAL_TOP_K
-        passed += ok
-        shown = rank if rank else f">{SEARCH_DEPTH}"
-        print(f"{'PASS' if ok else 'FAIL'}  rank={shown:<4} {question}")
-    print(f"\nPassed {passed}/{len(CASES)} at top-{RETRIEVAL_TOP_K}")
+    totals = [
+        run_group("Natural questions", CASES),
+        run_group("Exact terms and short keyword queries", EXACT_TERM_CASES),
+    ]
+    dense = sum(t[0] for t in totals)
+    hybrid = sum(t[1] for t in totals)
+    regressions = sum(t[2] for t in totals)
+    count = sum(t[3] for t in totals)
+    print(f"\nDense {dense}/{count} | Hybrid {hybrid}/{count} at top-{RETRIEVAL_TOP_K} | Regressions {regressions}")
+    if regressions:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

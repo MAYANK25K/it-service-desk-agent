@@ -18,5 +18,7 @@ EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "it_service_desk")
 RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "4"))
+RETRIEVAL_POOL = int(os.getenv("RETRIEVAL_POOL", "20"))
+RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")
 
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)

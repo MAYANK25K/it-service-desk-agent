@@ -263,7 +263,7 @@ frontend/              React (Vite) web UI
 
 ## Known limitations
 
-- **Windows Application Control.** Smart App Control can block unsigned native packages. This project hit it three ways: `ormsgpack` is pinned to 1.12.2, Vite uses the WebAssembly build of rollup, and the `grpc` module that ChromaDB imports was blocked once, intermittently (the same file loaded normally on the next run). If you see `DLL load failed ... An Application Control policy has blocked this file`, run the command again.
+- **Windows Application Control.** Smart App Control can block unsigned native packages. This project hit it three ways: `ormsgpack` is pinned to 1.12.2, Vite uses the WebAssembly build of rollup, and the `grpc` module that ChromaDB imports was blocked intermittently, twice during development (the same file loaded normally on the retry each time). If you see `DLL load failed ... An Application Control policy has blocked this file`, run the command again.
 - **Planner trust.** The planner reads server names and ticket IDs from the conversation text. A request such as "restart the server" can resolve to a server named earlier in the same conversation.
 - **Retrieval uses the latest message only.** A follow-up question without its own keywords may not find the right passage.
 - **Slow first call.** The first router or answer call after startup is slow while the model loads.

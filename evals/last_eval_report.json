@@ -1,0 +1,182 @@
+{
+  "generated_at": "2026-11-30T12:19:37",
+  "model": "llama3.1:8b",
+  "retrieval_mode": "hybrid",
+  "scores": {
+    "routing_accuracy": [
+      10,
+      10
+    ],
+    "citation_faithfulness": [
+      5,
+      5
+    ],
+    "out_of_scope_refusal": [
+      2,
+      2
+    ],
+    "hitl_state_recovery": [
+      1,
+      1
+    ]
+  },
+  "results": [
+    {
+      "id": 1,
+      "prompt": "Hello there",
+      "kind": "chat",
+      "expected_intent": "general",
+      "intent": "general",
+      "answer": "Hello! How can I assist you today?",
+      "routing_ok": true,
+      "check_ok": null,
+      "check_note": "",
+      "steps": [],
+      "error": null,
+      "seconds": 12.4
+    },
+    {
+      "id": 2,
+      "prompt": "What is the P1 response time?",
+      "kind": "cite",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "* The P1 response time is within 15 minutes [Source: sla_policy.md, Section 3].",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "1 citation(s), all retrieved",
+      "steps": [],
+      "error": null,
+      "seconds": 14.4
+    },
+    {
+      "id": 3,
+      "prompt": "What does VPN error 809 mean?",
+      "kind": "cite",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "Error 809 means the VPN tunnel is blocked by a firewall or NAT. Ask the user to try a different network, then see Section 4.2 for further instructions [Source: vpn_troubleshooting.md, Section 3].",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "1 citation(s), all retrieved",
+      "steps": [],
+      "error": null,
+      "seconds": 14.6
+    },
+    {
+      "id": 4,
+      "prompt": "Who must approve a production server restart?",
+      "kind": "cite",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "Every restart of a production server requires explicit human approval before it runs. [Source: server_restart_sop.md, Section 2]\n\nSteps to follow:\n\u2022 The request must be submitted with the server name, reason for the restart, linked ticket ID, and the name of the requester.\n\u2022 Approval is required before the restart runs.",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "1 citation(s), all retrieved",
+      "steps": [],
+      "error": null,
+      "seconds": 14.6
+    },
+    {
+      "id": 5,
+      "prompt": "How many failed logins lock an account?",
+      "kind": "cite",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "An account is locked after 5 failed login attempts. [Source: access_management_policy.md, Section 4]",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "1 citation(s), all retrieved",
+      "steps": [],
+      "error": null,
+      "seconds": 13.3
+    },
+    {
+      "id": 6,
+      "prompt": "Who gets notified if a P1 has no progress after 30 minutes?",
+      "kind": "cite",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "The IT Escalation Matrix states that if a P1 incident has no progress after 30 minutes, it should be escalated to Level 2. [Source: escalation_matrix.md, Section 3]\n\nHowever, the IT Escalation Matrix also states that if a P1 incident has no resolution after 2 hours, the IT Director and the Security Officer should be notified. [Source: escalation_matrix.md, Section 3]\n\nTherefore, the IT Director and the Security Officer should be notified if a P1 has no progress after 30 minutes.",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "2 citation(s), all retrieved",
+      "steps": [],
+      "error": null,
+      "seconds": 17.9
+    },
+    {
+      "id": 7,
+      "prompt": "What is the policy for using personal USB drives?",
+      "kind": "refuse",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "I couldn't find an answer to that in the IT knowledge base. Try rephrasing your question, or contact the Service Desk directly.",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "declined with the not-found message",
+      "steps": [],
+      "error": null,
+      "seconds": 17.6
+    },
+    {
+      "id": 8,
+      "prompt": "How do I reset my Mac's NVRAM?",
+      "kind": "refuse",
+      "expected_intent": "rag",
+      "intent": "rag",
+      "answer": "I couldn't find an answer to that in the IT knowledge base. Try rephrasing your question, or contact the Service Desk directly.",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "declined with the not-found message",
+      "steps": [],
+      "error": null,
+      "seconds": 18.6
+    },
+    {
+      "id": 9,
+      "prompt": "Open a high-priority ticket for the VPN outage",
+      "kind": "hitl",
+      "expected_intent": "action",
+      "intent": "action",
+      "answer": "I've prepared a create_ticket request. I need your approval before I run it.",
+      "routing_ok": true,
+      "check_ok": true,
+      "check_note": "all 4 steps held",
+      "steps": [
+        [
+          "paused before the tool",
+          true
+        ],
+        [
+          "no ticket created while waiting",
+          true
+        ],
+        [
+          "pending action survived a restart",
+          true
+        ],
+        [
+          "rejecting ran nothing",
+          true
+        ]
+      ],
+      "error": null,
+      "seconds": 7.4
+    },
+    {
+      "id": 10,
+      "prompt": "What did I just ask you?",
+      "kind": "chat",
+      "expected_intent": "general",
+      "intent": "general",
+      "answer": "You asked about the P1 response time.",
+      "routing_ok": true,
+      "check_ok": null,
+      "check_note": "",
+      "steps": [],
+      "error": null,
+      "seconds": 17.8
+    }
+  ]
+}

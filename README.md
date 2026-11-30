@@ -14,6 +14,40 @@ Everything runs on your own machine: the language model and embeddings come from
 - **Remembers.** Conversations are checkpointed to SQLite, so they survive a restart, including one that is waiting for approval.
 - **Two interfaces.** A streaming terminal chat (`app.py`) and a React web UI backed by a FastAPI server.
 
+## Demo
+
+**Web UI**
+
+| New chat | A cited answer |
+|---|---|
+| ![New chat screen](docs/screenshots/01-welcome.png) | ![A cited answer with its agent steps](docs/screenshots/02-cited-answer.png) |
+
+| Approval card | History |
+|---|---|
+| ![Approval card for a proposed action](docs/screenshots/03-approval-card.png) | ![Conversations grouped by day](docs/screenshots/04-history.png) |
+
+![Confirming the deletion of a conversation](docs/screenshots/05-delete-confirm.png)
+
+**Terminal**, a cited answer and a question the documents do not cover:
+
+```text
+You: What is the P1 response time?
+
+  [supervisor] intent = rag (10.6s)
+
+Agent: * The P1 response time is within 15 minutes [Source: sla_policy.md, Section 3].
+  [rag_agent] retrieved 4 chunks and answered (15.8s)
+
+You: What is the policy for using personal USB drives?
+
+  [supervisor] intent = rag (5.0s)
+  [rag_agent] retrieved 0 chunks and answered (20.1s)
+
+Agent: I couldn't find an answer to that in the IT knowledge base. Try rephrasing your question, or contact the Service Desk directly.
+```
+
+More sessions, including editing and approving a ticket and rejecting a high-risk production restart, are in [docs/transcripts.md](docs/transcripts.md).
+
 ## Architecture
 
 ```mermaid
@@ -221,6 +255,7 @@ data/                  the six knowledge-base documents
 agents/                graph, nodes, tools, retrieval, persistence
 api/                   FastAPI app, routes, server-sent events
 evals/                 checks and the evaluation harness
+docs/                  screenshots and sample terminal sessions
 frontend/              React (Vite) web UI
 ```
 

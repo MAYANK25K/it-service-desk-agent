@@ -26,6 +26,8 @@ Everything runs on your own machine: the language model and embeddings come from
 |---|---|
 | ![Approval card for a proposed action](docs/screenshots/03-approval-card.png) | ![Conversations grouped by day](docs/screenshots/04-history.png) |
 
+| Confirming the delete | |
+|---|---|
 ![Confirming the deletion of a conversation](docs/screenshots/05-delete-confirm.png)
 
 **Terminal**, a cited answer and a question the documents do not cover:

@@ -1,5 +1,7 @@
 # IT Service Desk Agent
 
+[![CI](https://github.com/MAYANK25K/it-service-desk-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/MAYANK25K/it-service-desk-agent/actions/workflows/ci.yml)
+
 A local, stateful, multi-agent IT Service Desk assistant. It answers questions from internal runbooks using retrieval-augmented generation (RAG) with citations, and it performs operational actions (open a ticket, restart a server, escalate an incident) only after a human approves them.
 
 Everything runs on your own machine: the language model and embeddings come from [Ollama](https://ollama.com), the vector store is ChromaDB, and conversations and tickets live in local SQLite files.
@@ -230,6 +232,7 @@ python -m evals.events_check
 python -m evals.streaming_check
 python -m evals.hitl_check
 ```
+Or run all ten offline suites at once with `pip install pytest` then `pytest -q`. CI runs this, plus the frontend checks and build, on every pull request.
 
 These call Ollama and the real index:
 

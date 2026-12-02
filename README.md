@@ -82,7 +82,7 @@ The graph is built in `agents/graph.py` and compiled with a SQLite checkpointer 
 The 8B model is not trusted with anything safety-relevant. `action_planner` enforces these in code:
 
 - A ticket ID or server name is accepted only if it appears in the conversation text.
-- For restarts, the environment (`production` or `non-production`) is detected from the text, not taken from the model.
+- For restarts, the environment (`production` or `non-production`) is detected from the text, not taken from the model. If the latest message mentions both kinds (for example "production" and "test"), the planner asks instead of choosing.
 - Arguments are validated with Pydantic (ticket IDs look like `INC-0001`, priorities are P1 to P4, escalation levels are L2 to L4), and a referenced ticket must exist.
 - The risk level and impact summary come from `assess_impact` in `agents/tools.py`, not from the model.
 
@@ -171,7 +171,7 @@ Runtime data is written to `storage/` (git-ignored): the vector store, the conve
 | `restart_server` | server name, environment, reason, optional ticket ID | medium for non-production, high for production |
 | `escalate_incident` | ticket ID, level (L2, L3, L4), reason | medium for L2, high for L3 and L4 |
 
-For a production restart, the approval card quotes the maintenance window from the server restart SOP. The window is shown to the human, but the code does not enforce it. The human decision is the control.
+For a production restart, the approval card states the maintenance window defined in the server restart SOP (SOP-SRV-007). The text is written into `assess_impact`, not read from the document at run time. The window is shown to the human, but the code does not enforce it. The human decision is the control.
 
 These actions write to a local SQLite file. They demonstrate the approval flow and are not connected to a real ticketing system.
 
@@ -231,8 +231,10 @@ python -m evals.persistence_check
 python -m evals.events_check
 python -m evals.streaming_check
 python -m evals.hitl_check
+python -m evals.planner_check
 ```
-Or run all ten offline suites at once with `pip install pytest` then `pytest -q`. CI runs this, plus the frontend checks and build, on every pull request.
+
+Or run all eleven offline suites at once with `pip install pytest` then `pytest -q`. CI runs this, plus the frontend checks and build, on every pull request.
 
 These call Ollama and the real index:
 

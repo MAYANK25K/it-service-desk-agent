@@ -112,11 +112,31 @@ def appears_in(value: str, text: str) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text, re.IGNORECASE) is not None
 
 
-def detect_environment(text: str) -> Optional[str]:
-    if NON_PROD_PATTERN.search(text):
-        return "non-production"
-    if PROD_PATTERN.search(text):
-        return "production"
+def environment_signals(text: str) -> tuple[bool, bool]:
+    """Return (mentions production, mentions non-production) for a piece of text."""
+    non_prod = NON_PROD_PATTERN.search(text) is not None
+    # "non-production" contains the word "production", so remove it before looking for production.
+    prod = PROD_PATTERN.search(NON_PROD_PATTERN.sub(" ", text)) is not None
+    return prod, non_prod
+
+
+def detect_environment(text: str, latest: Optional[str] = None) -> Optional[str]:
+    """Pick production or non-production, or None when the text is unclear.
+
+    The latest message is checked first, then the whole conversation. If a text mentions both
+    kinds ("restart the production server, the test suite hangs"), the answer is None so the
+    planner asks, instead of quietly choosing the lower-risk option.
+    """
+    for scope in (latest, text):
+        if scope is None:
+            continue
+        prod, non_prod = environment_signals(scope)
+        if prod and non_prod:
+            return None
+        if prod:
+            return "production"
+        if non_prod:
+            return "non-production"
     return None
 
 
@@ -135,7 +155,7 @@ def normalize_plan(plan: ActionPlan, messages: list[AnyMessage]) -> ActionPlan:
         updates["server_name"] = None
 
     if plan.tool_name == "restart_server":
-        updates["environment"] = detect_environment(text)
+        updates["environment"] = detect_environment(text, latest)
 
     reason = plan.reason
     if reason and reason.strip().lower().rstrip(".") in JUNK_REASONS:

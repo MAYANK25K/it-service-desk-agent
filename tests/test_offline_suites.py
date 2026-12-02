@@ -27,6 +27,7 @@ SUITES = [
     "events_check",
     "streaming_check",
     "hitl_check",
+    "planner_check",
 ]
 
 

@@ -1,6 +1,7 @@
 import json
 import logging
 
+from agents.errors import friendly_error
 from agents.events import stream_events
 
 logger = logging.getLogger(__name__)
@@ -10,12 +11,6 @@ SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
-
-
-def friendly_error(exc: Exception) -> str:
-    if isinstance(exc, ConnectionError) or "connect" in type(exc).__name__.lower():
-        return "I can't reach the language model. Make sure Ollama is running."
-    return "Something went wrong while preparing the reply."
 
 
 def event_stream(graph, payload, config):

@@ -3,6 +3,7 @@ from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemM
 from agents.corrective_rag import corrective_retrieve
 from agents.evidence import format_context
 from agents.llm import get_llm
+from agents.retriever import knowledge_base_is_empty
 from agents.state import AgentChatState
 
 HISTORY_WINDOW = 6
@@ -18,6 +19,12 @@ Rules:
 NOT_FOUND_MESSAGE = (
     "I couldn't find an answer to that in the IT knowledge base. "
     "Try rephrasing your question, or contact the Service Desk directly."
+)
+
+
+EMPTY_KB_MESSAGE = (
+    "The knowledge base is empty, so I have nothing to search. "
+    "Ask whoever runs this assistant to run: python ingest.py"
 )
 
 
@@ -45,8 +52,9 @@ def rag_agent_node(state: AgentChatState) -> dict:
 
     result = corrective_retrieve(question)
     if not result["docs"]:
+        reply = EMPTY_KB_MESSAGE if knowledge_base_is_empty() else NOT_FOUND_MESSAGE
         return {
-            "messages": [AIMessage(content=NOT_FOUND_MESSAGE)],
+            "messages": [AIMessage(content=reply)],
             "retrieved_docs": [],
         }
 

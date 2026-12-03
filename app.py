@@ -4,6 +4,7 @@ import uuid
 from langchain_core.messages import HumanMessage
 
 from agents.decisions import build_edited_action, describe_error
+from agents.errors import friendly_error
 from agents.events import stream_events
 from agents.graph import build_graph
 from agents.persistence import list_threads, open_checkpointer
@@ -121,6 +122,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def safe_turn(graph, config, text: str) -> None:
+    """Run one turn. A model or connection failure prints a message instead of crashing the chat."""
+    try:
+        run_turn(graph, config, text)
+    except Exception as exc:
+        print(f"\nAgent: {friendly_error(exc)}")
+
+
 def main() -> None:
     args = parse_args()
     checkpointer = open_checkpointer()
@@ -146,12 +155,16 @@ def main() -> None:
         resume_with_review(graph, config)
 
     while True:
-        text = input("\nYou: ").strip()
+        try:
+            text = input("\nYou: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
         if text.lower() in ("exit", "quit"):
             break
         if not text:
             continue
-        run_turn(graph, config, text)
+        safe_turn(graph, config, text)
 
 
 if __name__ == "__main__":

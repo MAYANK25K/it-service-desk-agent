@@ -28,6 +28,9 @@ SUITES = [
     "streaming_check",
     "hitl_check",
     "planner_check",
+    "placeholder_check",
+    "chat_guard_check",
+    "robustness_check",
 ]
 
 

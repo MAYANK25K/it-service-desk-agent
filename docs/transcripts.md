@@ -71,7 +71,7 @@ Agent: Done. Ticket INC-0006 created with priority P1: VPN outage
 
 ## 3. Rejecting a high-risk action
 
-A production restart is rated HIGH, and the card quotes the maintenance window from the server restart SOP. Rejecting it cancels the request and changes nothing.
+A production restart is rated HIGH, and the card states the maintenance window defined in the server restart SOP. Rejecting it cancels the request and changes nothing.
 
 ```text
 You: Please restart server APP-02 in production because the service is hung

@@ -14,6 +14,10 @@ def _store():
     return get_vector_store()
 
 
+def knowledge_base_is_empty() -> bool:
+    return not _store().get(limit=1)["ids"]
+
+
 def build_filter(
     doc_type: Optional[str] = None, source: Optional[str] = None
 ) -> Optional[dict]:

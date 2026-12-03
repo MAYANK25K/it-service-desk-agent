@@ -25,7 +25,13 @@ PLACEHOLDER_QUESTION = (
     "Could you describe the issue in one sentence?"
 )
 
-PLACEHOLDER_PATTERN = re.compile(r"\[[^\]]*\]|\binsert\b|\btbd\b", re.IGNORECASE)
+# A placeholder is a bracketed template such as "[insert ticket title]" or "<description>", or the
+# word TBD. Ordinary words like "insert" and ordinary tags like "[VPN]" are real content.
+PLACEHOLDER_PATTERN = re.compile(
+    r"[\[<{][^\]>}]*\b(?:insert|your|enter|specify|describe|title|description|name|details|here|todo|tbd|placeholder)\b[^\]>}]*[\]>}]"
+    r"|\btbd\b",
+    re.IGNORECASE,
+)
 REASON_PATTERN = re.compile(r"\b(?:because|since|due to)\b\s+(.+)", re.IGNORECASE)
 NON_PROD_PATTERN = re.compile(
     r"non-?prod(?:uction)?|\bstaging\b|\bdev(?:elopment)?\b|\btest\b|\buat\b|\bqa\b", re.IGNORECASE

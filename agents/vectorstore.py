@@ -2,7 +2,7 @@ from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings
 from langchain_ollama import OllamaEmbeddings
 
-from agents.config import CHROMA_DIR, COLLECTION_NAME, EMBED_MODEL, OLLAMA_BASE_URL
+from agents.config import CHROMA_DIR, COLLECTION_NAME, EMBED_MODEL, OLLAMA_BASE_URL, OLLAMA_TIMEOUT
 
 
 class PrefixedEmbeddings(Embeddings):
@@ -19,7 +19,9 @@ class PrefixedEmbeddings(Embeddings):
 
 
 def get_embeddings() -> Embeddings:
-    base = OllamaEmbeddings(model=EMBED_MODEL, base_url=OLLAMA_BASE_URL)
+    base = OllamaEmbeddings(
+        model=EMBED_MODEL, base_url=OLLAMA_BASE_URL, client_kwargs={"timeout": OLLAMA_TIMEOUT}
+    )
     if "nomic" in EMBED_MODEL:
         return PrefixedEmbeddings(base, "search_document: ", "search_query: ")
     return base

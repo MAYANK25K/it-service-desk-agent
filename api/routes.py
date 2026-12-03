@@ -10,7 +10,7 @@ from agents.config import CHAT_MODEL
 from agents.decisions import build_edited_action, describe_error
 from agents.events import stream_events
 from agents.persistence import list_threads
-from api.sse import SSE_HEADERS, event_stream
+from api.sse import SSE_HEADERS, event_stream, sse
 
 router = APIRouter()
 
@@ -25,6 +25,7 @@ class DecisionRequest(BaseModel):
 
 
 ROLES = {"human": "user", "ai": "assistant"}
+BUSY_MESSAGE = "This conversation is already answering a message. Wait for it to finish."
 
 
 def thread_config(thread_id: str) -> dict:
@@ -78,9 +79,22 @@ def chat(thread_id: str, body: ChatRequest, request: Request) -> StreamingRespon
         )
     payload = {"messages": [HumanMessage(content=body.message)]}
     active = request.app.state.active_chats
+    lock = request.app.state.decision_lock
+    if thread_id in active:
+        raise HTTPException(status_code=409, detail=BUSY_MESSAGE)
 
     def tracked_stream():
-        active.add(thread_id)
+        # Claim the conversation here, under the lock, so two requests that arrive together
+        # cannot both run. The claim is released in the finally block, which always runs once
+        # the stream has started.
+        with lock:
+            claimed = thread_id not in active
+            if claimed:
+                active.add(thread_id)
+        if not claimed:
+            yield sse("error", {"message": BUSY_MESSAGE})
+            yield sse("done", {})
+            return
         try:
             yield from event_stream(graph, payload, config)
         finally:

@@ -160,6 +160,7 @@ All settings are environment variables, read from `.env` (see `.env.example`):
 | `RETRIEVAL_TOP_K` | `4` | Passages given to the answer step |
 | `RETRIEVAL_POOL` | `20` | Candidates each search contributes before fusion |
 | `RETRIEVAL_MODE` | `hybrid` | `hybrid` or `dense` |
+| `OLLAMA_TIMEOUT` | `300` | Seconds to wait for a model response before giving up |
 
 Runtime data is written to `storage/` (git-ignored): the vector store, the conversation checkpoints (`checkpoints.sqlite`) and the demo operations database (`ops.db`, holding tickets, restarts and escalations).
 
@@ -182,10 +183,10 @@ Base path `/api`. The server allows requests from `http://localhost:5173` and `h
 | Method and path | Purpose |
 |---|---|
 | `GET /health` | Status and model name |
-| `GET /threads` | Saved conversations, most recent first |
+| `GET /threads` | The 20 most recent saved conversations, newest first |
 | `POST /threads` | New conversation ID |
 | `GET /threads/{id}/messages` | History, plus the pending action if one is waiting |
-| `POST /threads/{id}/chat` | Send a message; the reply streams as server-sent events. `409` if the conversation is waiting for a decision |
+| `POST /threads/{id}/chat` | Send a message; the reply streams as server-sent events. `409` if the conversation is waiting for a decision or is already answering a message |
 | `POST /threads/{id}/decision` | Body `{"decision": "approve" \| "reject" \| "edit", "args": {...}}`. `409` if nothing is waiting, `422` for an invalid edit |
 | `DELETE /threads/{id}` | Delete a conversation. `204` on success, `404` if unknown, `409` if it is mid-reply. Tickets it created are kept |
 
@@ -232,9 +233,12 @@ python -m evals.events_check
 python -m evals.streaming_check
 python -m evals.hitl_check
 python -m evals.planner_check
+python -m evals.placeholder_check
+python -m evals.chat_guard_check
+python -m evals.robustness_check
 ```
 
-Or run all eleven offline suites at once with `pip install pytest` then `pytest -q`. CI runs this, plus the frontend checks and build, on every pull request.
+Or run all fourteen offline suites at once with `pip install pytest` then `pytest -q`. CI runs this, plus the frontend checks and build, on every pull request.
 
 These call Ollama and the real index:
 
@@ -275,4 +279,5 @@ frontend/              React (Vite) web UI
 - **Old conversations.** Agent steps and source chips are not stored with a conversation. Citations still render as pills from the saved text.
 - **Deleting while another client is replying.** The API refuses to delete a conversation that one of its own streams is answering. It cannot see a turn running in the terminal chat, which shares the same database.
 - **No authentication, one user.** The API is meant for localhost.
+- **Keyword search is rebuilt on every query.** The BM25 index is built from every chunk each time a question is asked. That is instant for 49 chunks and would need a stored index for a large collection.
 - **Small knowledge base.** Six documents (49 chunks), so retrieval results say little about larger collections.

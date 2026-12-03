@@ -23,7 +23,7 @@ def create_app(checkpointer=None, graph=None) -> FastAPI:
         app.state.graph = graph or build_graph(saver)
         yield
 
-    app = FastAPI(title="IT Service Desk Agent API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="IT Service Desk Agent API", version="1.1.2", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
